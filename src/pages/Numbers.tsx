@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Loader2, Search } from 'lucide-react';
 import { Api } from '@/api/endpoints';
+import { useAuth } from '@/auth/AuthContext';
 import type { NumberStatus } from '@/api/types';
 import { StatusBadge } from '@/components/badges';
 import { NetworkBadge } from '@/components/NetworkBadge';
@@ -15,12 +16,14 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { NUMBER_STATUSES, STATUS_LABELS, isNetwork } from '@/lib/labels';
+import { NETWORK_LABELS, NUMBER_STATUSES, STATUS_LABELS, isNetwork } from '@/lib/labels';
 import { ago } from '@/lib/format';
 
 const PAGE_SIZE = 50;
 
 export default function Numbers() {
+  const { user } = useAuth();
+  const partnerNetwork = user?.role === 'PARTNER' && isNetwork(user?.provider) ? user.provider : undefined;
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const status = (params.get('status') as NumberStatus | null) ?? undefined;
@@ -69,7 +72,13 @@ export default function Numbers() {
               ))}
             </TabsList>
           </Tabs>
-          <NetworkSelect value={network} onChange={(v) => update({ network: v, page: undefined })} />
+          {partnerNetwork ? (
+            <span className="flex items-center gap-2 text-sm text-muted-foreground">
+              <NetworkBadge network={partnerNetwork} /> {NETWORK_LABELS[partnerNetwork]} numbers only
+            </span>
+          ) : (
+            <NetworkSelect value={network} onChange={(v) => update({ network: v, page: undefined })} />
+          )}
         </div>
         <div className="relative w-full sm:w-80">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
