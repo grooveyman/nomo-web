@@ -5,6 +5,8 @@ import { Loader2, Search } from 'lucide-react';
 import { Api } from '@/api/endpoints';
 import type { NumberStatus } from '@/api/types';
 import { StatusBadge } from '@/components/badges';
+import { NetworkBadge } from '@/components/NetworkBadge';
+import { NetworkSelect } from '@/components/NetworkSelect';
 import { PageHeader } from '@/components/PageHeader';
 import { Pagination } from '@/components/Pagination';
 import { Empty, ErrorState, Loading } from '@/components/States';
@@ -13,7 +15,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { NUMBER_STATUSES, STATUS_LABELS } from '@/lib/labels';
+import { NUMBER_STATUSES, STATUS_LABELS, isNetwork } from '@/lib/labels';
 import { ago } from '@/lib/format';
 
 const PAGE_SIZE = 50;
@@ -22,6 +24,8 @@ export default function Numbers() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const status = (params.get('status') as NumberStatus | null) ?? undefined;
+  const networkParam = params.get('network');
+  const network = isNetwork(networkParam) ? networkParam : undefined;
   const q = params.get('q') ?? '';
   const page = Number(params.get('page') ?? '1') || 1;
   const [search, setSearch] = useState(q);
@@ -41,8 +45,8 @@ export default function Numbers() {
   }, [search]);
 
   const { data, error, isPending, refetch, isFetching } = useQuery({
-    queryKey: ['numbers', { status, q, page }],
-    queryFn: () => Api.numbers({ status, q: q || undefined, page }),
+    queryKey: ['numbers', { status, network, q, page }],
+    queryFn: () => Api.numbers({ status, network, q: q || undefined, page }),
     placeholderData: keepPreviousData,
     refetchInterval: 5000,
   });
@@ -54,16 +58,19 @@ export default function Numbers() {
       <PageHeader title="Numbers" description="Phone numbers reported by Nomo users, and their current status" />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={status ?? 'ALL'} onValueChange={(v) => update({ status: v === 'ALL' ? undefined : v, page: undefined })}>
-          <TabsList>
-            <TabsTrigger value="ALL">All</TabsTrigger>
-            {NUMBER_STATUSES.map((s) => (
-              <TabsTrigger key={s} value={s}>
-                {STATUS_LABELS[s]}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <div className="flex flex-wrap items-center gap-3">
+          <Tabs value={status ?? 'ALL'} onValueChange={(v) => update({ status: v === 'ALL' ? undefined : v, page: undefined })}>
+            <TabsList>
+              <TabsTrigger value="ALL">All</TabsTrigger>
+              {NUMBER_STATUSES.map((s) => (
+                <TabsTrigger key={s} value={s}>
+                  {STATUS_LABELS[s]}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+          <NetworkSelect value={network} onChange={(v) => update({ network: v, page: undefined })} />
+        </div>
         <div className="relative w-full sm:w-80">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -85,13 +92,14 @@ export default function Numbers() {
       ) : (
         <Card className="gap-0 py-0 shadow-xs">
           {!data || data.items.length === 0 ? (
-            <Empty title="No numbers found">Try a different search or status filter.</Empty>
+            <Empty title="No numbers found">Try a different search, status or network filter.</Empty>
           ) : (
             <>
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="pl-4">Number</TableHead>
+                    <TableHead>Network</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Distinct reporters</TableHead>
                     <TableHead className="text-right">Unblocks</TableHead>
@@ -109,6 +117,9 @@ export default function Numbers() {
                       onKeyDown={(e) => e.key === 'Enter' && open(n.number)}
                     >
                       <TableCell className="pl-4 font-mono font-medium">{n.number}</TableCell>
+                      <TableCell>
+                        <NetworkBadge network={n.network} />
+                      </TableCell>
                       <TableCell>
                         <StatusBadge status={n.status} />
                       </TableCell>

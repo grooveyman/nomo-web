@@ -1,5 +1,6 @@
 export type Role = 'ADMIN' | 'REVIEWER' | 'PARTNER';
 export type Provider = 'MTN' | 'TELECEL' | 'AIRTELTIGO';
+export type Network = Provider;
 export type Level = 'LOW' | 'MEDIUM' | 'HIGH';
 export type NumberStatus = 'REPORTED' | 'CONFIRMED' | 'UNDER_REVIEW' | 'CLEARED';
 export type ChainItem =
@@ -25,11 +26,13 @@ export interface Alert {
   user_wallet_number: string | null; scam_number: string | null; signature: string; items: ChainItem[];
   score: number; level: Level; involved_auth: boolean; call_in_progress: boolean;
   occurred_at: string; received_at: string;
+  scam_network?: Network | null; // network of the scam number, from its prefix
 }
 
 export interface NumberItem {
   number: string; status: NumberStatus; report_count: number; distinct_reporters: number;
   unblock_count: number; first_reported_at: string | null; last_reported_at: string | null;
+  network?: Network | null; // from the number prefix
 }
 export interface NumberDetail extends NumberItem {
   reports: {

@@ -2,17 +2,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { KeyRound, PhoneCall, Radio } from 'lucide-react';
 import { Api } from '@/api/endpoints';
-import type { Alert } from '@/api/types';
+import type { Alert, Network } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { LevelBadge } from '@/components/badges';
 import { ChainChips } from '@/components/ChainChips';
 import { MaskedNumber } from '@/components/MaskedNumber';
+import { NetworkBadge } from '@/components/NetworkBadge';
+import { NetworkSelect } from '@/components/NetworkSelect';
 import { PageHeader } from '@/components/PageHeader';
 import { Empty, ErrorState, Loading } from '@/components/States';
 import { TimeAgo } from '@/components/TimeAgo';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { LEVEL_COLORS } from '@/lib/labels';
+import { LEVEL_COLORS, NETWORK_LABELS, isNetwork } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 
 const POLL_MS = 3000;
@@ -31,13 +33,29 @@ export default function Alerts() {
   const sinceRef = useRef<string | undefined>(undefined);
   const loadedRef = useRef(false);
   const alertsRef = useRef<Alert[] | null>(null);
+  const [provider, setProvider] = useState<Network | undefined>(undefined);
+  const providerRef = useRef<Network | undefined>(undefined);
 
   const canReveal = hasRole('ADMIN', 'PARTNER');
+  const isPartner = user?.role === 'PARTNER';
+  const partnerNetwork = isPartner && isNetwork(user?.provider) ? user.provider : undefined;
+
+  const changeProvider = (p: Network | undefined) => {
+    providerRef.current = p;
+    loadedRef.current = false;
+    sinceRef.current = undefined;
+    alertsRef.current = null;
+    setAlerts(null);
+    setFresh(new Set());
+    setProvider(p);
+  };
 
   const load = useCallback(async () => {
+    const p = provider;
     try {
       if (!loadedRef.current) {
-        const res = await Api.alerts();
+        const res = await Api.alerts(undefined, 1, p);
+        if (providerRef.current !== p) return; // filter changed while loading
         const sorted = [...res.items].sort((a, b) => b.received_at.localeCompare(a.received_at));
         alertsRef.current = sorted;
         setAlerts(sorted);
@@ -45,7 +63,8 @@ export default function Alerts() {
         sinceRef.current = newest(sorted);
         loadedRef.current = true;
       } else {
-        const res = await Api.alerts(sinceRef.current);
+        const res = await Api.alerts(sinceRef.current, 1, p);
+        if (providerRef.current !== p) return;
         const have = new Set((alertsRef.current ?? []).map((a) => a.alert_id));
         const add = res.items
           .filter((a) => !have.has(a.alert_id))
@@ -75,9 +94,9 @@ export default function Alerts() {
       setError(null);
       setLastPoll(new Date());
     } catch (e) {
-      setError(e);
+      if (providerRef.current === p) setError(e);
     }
-  }, []);
+  }, [provider]);
 
   useEffect(() => {
     let stopped = false;
@@ -107,10 +126,31 @@ export default function Alerts() {
         }
         description={
           <>
-            {user?.role === 'PARTNER' && user.provider ? `${user.provider} customers only · ` : ''}
+            {isPartner && user?.provider ? (
+              <>
+                Showing alerts for{' '}
+                <span className="font-medium text-foreground">
+                  {isNetwork(user.provider) ? NETWORK_LABELS[user.provider] : user.provider} customers
+                </span>{' '}
+                ·{' '}
+              </>
+            ) : provider ? (
+              <>
+                Showing alerts for <span className="font-medium text-foreground">{NETWORK_LABELS[provider]} customers</span> ·{' '}
+              </>
+            ) : (
+              ''
+            )}
             <span className="tabular">{total}</span> total · checks every 3 seconds
             {lastPoll && <span className="tabular"> · updated {lastPoll.toLocaleTimeString()}</span>}
           </>
+        }
+        actions={
+          isPartner ? (
+            partnerNetwork && <NetworkBadge network={partnerNetwork} className="h-7 px-2.5 text-sm" />
+          ) : (
+            <NetworkSelect value={provider} onChange={changeProvider} allLabel="All providers" label="Filter by customer provider" />
+          )
         }
       />
 
@@ -136,7 +176,9 @@ export default function Alerts() {
                   <span className="text-sm text-muted-foreground">
                     Score <span className="font-semibold text-foreground tabular">{a.score}</span>
                   </span>
-                  <Badge variant="outline">{a.provider}</Badge>
+                  <Badge variant="outline" title="Customer's mobile money provider">
+                    {isNetwork(a.provider) ? NETWORK_LABELS[a.provider] : a.provider} customer
+                  </Badge>
                   {a.involved_auth && (
                     <Badge variant="destructive">
                       <KeyRound /> Code involved
@@ -152,7 +194,7 @@ export default function Alerts() {
                 <dl className="grid grid-cols-2 gap-4">
                   <div className="grid gap-1">
                     <dt className="text-xs text-muted-foreground">Scam number</dt>
-                    <dd>
+                    <dd className="flex flex-wrap items-center gap-2">
                       {a.scam_number ? (
                         <Link
                           className="font-mono text-lg font-medium underline-offset-4 hover:underline"
@@ -163,6 +205,7 @@ export default function Alerts() {
                       ) : (
                         <span className="text-muted-foreground">Hidden</span>
                       )}
+                      {a.scam_number && <NetworkBadge network={a.scam_network} fallback={null} />}
                     </dd>
                   </div>
                   <div className="grid gap-1">

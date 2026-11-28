@@ -46,7 +46,7 @@ const NAV: NavGroup[] = [
   {
     label: 'Data',
     items: [
-      { to: '/exports', label: 'Exports', icon: Download },
+      { to: '/exports', label: 'Telco reports', icon: Download },
       { to: '/audit', label: 'Audit log', icon: ScrollText, roles: ['ADMIN'] },
       { to: '/demo', label: 'Demo control', icon: FlaskConical, roles: ['ADMIN'] },
     ],

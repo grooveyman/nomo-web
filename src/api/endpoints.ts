@@ -1,7 +1,7 @@
 import { api } from './client';
 import type {
-  Alert, Appeal, AuditItem, Candidate, ChainItem, Correction, Health, Level, LoginResult, Modifier, NetworkDecision,
-  NumberDetail, NumberItem, NumberStatus, Page, Sequence, Stats, Tactic, TacticBody,
+  Alert, Appeal, AuditItem, Candidate, ChainItem, Correction, Health, Level, LoginResult, Modifier, Network, NetworkDecision,
+  NumberDetail, NumberItem, NumberStatus, Page, Provider, Sequence, Stats, Tactic, TacticBody,
 } from './types';
 
 const qs = (o: Record<string, unknown>) => {
@@ -17,8 +17,9 @@ export const Api = {
   login: (email: string, password: string) =>
     api<LoginResult>('/v1/auth/login', { method: 'POST', json: { email, password } }),
   stats: () => api<Stats>('/v1/stats'),
-  alerts: (since?: string, page = 1) => api<Page<Alert>>('/v1/alerts' + qs({ since, page, page_size: 100 })),
-  numbers: (p: { status?: NumberStatus; q?: string; page?: number }) =>
+  alerts: (since?: string, page = 1, provider?: Provider) =>
+    api<Page<Alert>>('/v1/alerts' + qs({ since, page, page_size: 100, provider })),
+  numbers: (p: { status?: NumberStatus; network?: Network; q?: string; page?: number }) =>
     api<Page<NumberItem>>('/v1/numbers' + qs({ ...p, page_size: 50 })),
   number: (n: string) => api<NumberDetail>(`/v1/numbers/${enc(n)}`),
   setStatus: (n: string, status: NumberStatus, reason: string) =>
@@ -56,4 +57,10 @@ export const Api = {
     signature: string; items: ChainItem[]; modifiers: Modifier[]; level: Level;
     outcome: string; label_source: string; count: number;
   }) => api<{ created: number; correction_created: boolean }>('/v1/demo/simulate-outcomes', { method: 'POST', json: body }),
+};
+
+/** Paths for authenticated file downloads (use with `download` from client.ts). */
+export const ExportPaths = {
+  confirmedCsv: (network?: Network) => '/v1/exports/confirmed.csv' + qs({ network }),
+  reportXlsx: (network?: Network) => '/v1/exports/report.xlsx' + qs({ network }),
 };

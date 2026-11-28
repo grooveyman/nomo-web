@@ -7,6 +7,7 @@ import { Api } from '@/api/endpoints';
 import type { NumberStatus } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { LevelBadge, StateBadge, StatusBadge } from '@/components/badges';
+import { NetworkBadge } from '@/components/NetworkBadge';
 import { ChainChips } from '@/components/ChainChips';
 import { ReasonDialog } from '@/components/ReasonDialog';
 import { Empty, ErrorState, Loading } from '@/components/States';
@@ -86,6 +87,7 @@ export default function NumberDetail() {
           <div className="grid gap-2">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="font-mono text-3xl font-semibold tracking-tight">{d.number}</h1>
+              <NetworkBadge network={d.network} fallback={null} />
               <StatusBadge status={d.status} />
             </div>
             <p className="text-sm text-muted-foreground">

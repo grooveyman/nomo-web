@@ -1,4 +1,4 @@
-import type { ChainItem, Level, Modifier, NumberStatus } from '../api/types';
+import type { ChainItem, Level, Modifier, Network, NumberStatus } from '../api/types';
 
 export const CHAIN_ITEMS: ChainItem[] = [
   'BAIT_FAKE_ALERT', 'BAIT_SMISHING', 'CALLER_UNFAMILIAR', 'CALLER_HIDDEN', 'CALLER_LINKED_BAIT',
@@ -60,3 +60,12 @@ export const correctionSentence = (delta: number, devices: number, reason: strin
 
 export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
 export const adjClass = (n: number) => (n > 0 ? 'adj-pos' : n < 0 ? 'adj-neg' : 'adj-zero');
+
+export const NETWORKS: Network[] = ['MTN', 'TELECEL', 'AIRTELTIGO'];
+export const NETWORK_LABELS: Record<Network, string> = { MTN: 'MTN', TELECEL: 'Telecel', AIRTELTIGO: 'AT' };
+export const NETWORK_STYLES: Record<Network, { bg: string; fg: string }> = {
+  MTN: { bg: '#FFCB05', fg: '#1A1A1A' },
+  TELECEL: { bg: '#E60000', fg: '#FFFFFF' },
+  AIRTELTIGO: { bg: '#0B4EA2', fg: '#FFFFFF' },
+};
+export const isNetwork = (v: unknown): v is Network => typeof v === 'string' && (NETWORKS as string[]).includes(v);
