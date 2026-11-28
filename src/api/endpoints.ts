@@ -1,6 +1,6 @@
 import { api } from './client';
 import type {
-  Alert, Appeal, AuditItem, Candidate, ChainItem, Correction, Health, Level, LoginResult, Modifier,
+  Alert, Appeal, AuditItem, Candidate, ChainItem, Correction, Health, Level, LoginResult, Modifier, NetworkDecision,
   NumberDetail, NumberItem, NumberStatus, Page, Sequence, Stats, Tactic, TacticBody,
 } from './types';
 
@@ -43,6 +43,8 @@ export const Api = {
     api<Appeal>(`/v1/appeals/${id}`, { method: 'PATCH', json: { status, note } }),
   submitAppeal: (number: string, contact: string, message: string) =>
     api<{ appeal_id: string }>('/v1/appeals', { method: 'POST', json: { number, contact, message } }),
+  networkDecisions: (page = 1) =>
+    api<Page<NetworkDecision>>('/v1/network/decisions' + qs({ page, page_size: 50 })),
   audit: (page = 1) => api<Page<AuditItem>>('/v1/audit' + qs({ page, page_size: 100 })),
   demoReset: () => api<{ ok: true }>('/v1/demo/reset', { method: 'POST', json: {} }),
   simulateReports: (number: string, count: number) =>

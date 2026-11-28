@@ -2,7 +2,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTheme } from 'next-themes';
 import {
-  Activity, ChevronsUpDown, Download, FlaskConical, Gauge, Hash, Layers, LogOut, Moon, ScrollText,
+  Activity, ChevronsUpDown, Download, FlaskConical, Gauge, Hash, Layers, LogOut, Moon, Network, ScrollText,
   ShieldCheck, Sun, Target, type LucideIcon,
 } from 'lucide-react';
 import type { Role } from '@/api/types';
@@ -32,6 +32,7 @@ const NAV: NavGroup[] = [
       { to: '/', label: 'Overview', icon: Gauge },
       { to: '/alerts', label: 'Live alerts', icon: Activity },
       { to: '/numbers', label: 'Numbers', icon: Hash },
+      { to: '/network', label: 'Network', icon: Network, roles: ['ADMIN', 'REVIEWER'] },
     ],
   },
   {

@@ -32,7 +32,11 @@ export interface NumberItem {
   unblock_count: number; first_reported_at: string | null; last_reported_at: string | null;
 }
 export interface NumberDetail extends NumberItem {
-  reports: { source: string; reason: string; signature: string | null; level: Level | null; occurred_at: string; device_id: string }[];
+  reports: {
+    source: string; reason: string; signature: string | null; level: Level | null;
+    note?: string | null; // free text typed by the user (reason OTHER)
+    occurred_at: string; device_id: string;
+  }[];
   unblocks: { signature: string | null; occurred_at: string; device_id: string }[];
   appeals: {
     appeal_id: string; contact: string; message: string; status: AppealStatus; note: string | null;
@@ -78,3 +82,9 @@ export interface Appeal {
 }
 
 export interface AuditItem { at: string; user_email: string | null; action: string; target: string | null; details: Record<string, unknown> }
+
+export type NetworkAction = 'allow' | 'warn' | 'delay' | 'reject';
+export interface NetworkDecision {
+  id: string; hook: string; network: string | null; action: NetworkAction; score: number; reasons: string[];
+  amount: number | null; outcome: string | null; created_at: string;
+}

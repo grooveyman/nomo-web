@@ -125,7 +125,7 @@ export default function Demo() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="sim-count">Count</Label>
-              <Input id="sim-count" type="number" min={1} max={50} value={count} onChange={(e) => setCount(Number(e.target.value))} />
+              <Input id="sim-count" type="number" min={1} max={20} value={count} onChange={(e) => setCount(Math.min(20, Math.max(1, Math.trunc(Number(e.target.value)) || 1)))} />
             </div>
           </div>
         </Control>

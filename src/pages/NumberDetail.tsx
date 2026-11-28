@@ -140,7 +140,10 @@ export default function NumberDetail() {
                     <TimeAgo iso={r.occurred_at} stacked />
                   </TableCell>
                   <TableCell>{humanize(r.source)}</TableCell>
-                  <TableCell>{humanize(r.reason)}</TableCell>
+                  <TableCell className="max-w-72 whitespace-normal">
+                    {humanize(r.reason)}
+                    {r.note && <p className="mt-1 text-sm text-muted-foreground">“{r.note}”</p>}
+                  </TableCell>
                   <TableCell>
                     <LevelBadge level={r.level} />
                   </TableCell>

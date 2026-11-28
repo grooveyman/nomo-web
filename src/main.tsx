@@ -22,6 +22,7 @@ import Sequences from '@/pages/Sequences';
 import Tactics from '@/pages/Tactics';
 import Exports from '@/pages/Exports';
 import Audit from '@/pages/Audit';
+import Network from '@/pages/Network';
 import Demo from '@/pages/Demo';
 import PublicAppeal from '@/pages/PublicAppeal';
 import NotFound from '@/pages/NotFound';
@@ -56,6 +57,7 @@ const router = createBrowserRouter([
           { path: '/review', element: <RequireRole roles={['ADMIN', 'REVIEWER']}><Review /></RequireRole> },
           { path: '/sequences', element: <RequireRole roles={['ADMIN', 'REVIEWER']}><Sequences /></RequireRole> },
           { path: '/tactics', element: <Tactics /> },
+          { path: '/network', element: <RequireRole roles={['ADMIN', 'REVIEWER']}><Network /></RequireRole> },
           { path: '/exports', element: <Exports /> },
           { path: '/audit', element: <RequireRole roles={['ADMIN']}><Audit /></RequireRole> },
           { path: '/demo', element: <RequireRole roles={['ADMIN']}><Demo /></RequireRole> },

@@ -61,6 +61,7 @@ export function TacticForm({
         <Input
           id={`${id}-name`}
           autoFocus
+          maxLength={100}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Job fee after call"
@@ -101,6 +102,7 @@ export function TacticForm({
         <Textarea
           id={`${id}-msg`}
           rows={3}
+          maxLength={300}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Scammers using this pattern ask you to send a fee after the call. Do not send money."
