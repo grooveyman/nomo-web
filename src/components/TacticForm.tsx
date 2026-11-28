@@ -2,6 +2,13 @@ import { useId, useState, type FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { ChainItem, TacticBody } from '@/api/types';
 import { CHAIN_ITEMS, itemLabel } from '@/lib/labels';
+
+/** The chain in time order (Part A4): bait before the call, the caller, then the action that moves money. */
+const CHAIN_STAGES: { title: string; when: string; items: ChainItem[] }[] = [
+  { title: 'Bait', when: 'SMS before the call', items: ['BAIT_FAKE_ALERT', 'BAIT_SMISHING'] },
+  { title: 'Caller', when: 'when the call starts', items: ['CALLER_UNFAMILIAR', 'CALLER_HIDDEN', 'CALLER_LINKED_BAIT', 'CALLER_REPORTED'] },
+  { title: 'Action', when: 'during or just after the call', items: ['ACTION_MENU_DURING_CALL', 'ACTION_AUTH_DURING_CALL', 'ACTION_AUTH_AFTER_CALL'] },
+];
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DialogFooter } from '@/components/ui/dialog';
@@ -72,17 +79,43 @@ export function TacticForm({
 
       <fieldset className="grid gap-3">
         <legend className="mb-1 text-sm font-medium">Required chain items</legend>
-        <div className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
-          {CHAIN_ITEMS.map((c) => (
-            <Label key={c} className="cursor-pointer items-start font-normal">
-              <Checkbox checked={items.includes(c)} onCheckedChange={(v) => toggle(c, v === true)} className="mt-0.5" />
-              <span className="grid gap-0.5">
-                <span>{itemLabel(c)}</span>
-                <span className="font-mono text-xs text-muted-foreground">{c}</span>
-              </span>
-            </Label>
+        <p className="text-xs text-muted-foreground">
+          A scam always runs in this order: <b>bait</b> before the call, then the <b>caller</b>, then the <b>action</b> that moves money.
+          The tactic fires when all ticked items happen in one incident on the phone.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {CHAIN_STAGES.map((stage, i) => (
+            <div key={stage.title} className="grid content-start gap-2.5 rounded-lg border bg-muted/30 p-3">
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {i + 1}. {stage.title}
+                <span className="block font-normal normal-case tracking-normal">{stage.when}</span>
+              </div>
+              {stage.items.map((c) => (
+                <Label key={c} className="cursor-pointer items-start font-normal">
+                  <Checkbox checked={items.includes(c)} onCheckedChange={(v) => toggle(c, v === true)} className="mt-0.5" />
+                  <span className="grid gap-0.5">
+                    <span>{itemLabel(c)}</span>
+                    <span className="font-mono text-[11px] text-muted-foreground">{c}</span>
+                  </span>
+                </Label>
+              ))}
+            </div>
           ))}
         </div>
+        {items.length > 0 && (
+          <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+            <span className="font-medium">This tactic fires when: </span>
+            {CHAIN_STAGES.map((s) => s.items.filter((c) => items.includes(c)))
+              .filter((g) => g.length)
+              .map((g) => g.map(itemLabel).join(' + '))
+              .join('  →  ')}
+          </div>
+        )}
+        {items.includes('CALLER_LINKED_BAIT') && !items.some((c) => c.startsWith('BAIT_')) && (
+          <p className="text-xs text-amber-600 dark:text-amber-400">
+            "Caller linked to the SMS" only happens after a bait SMS: consider ticking Fake credit alert or Scam SMS too.
+          </p>
+        )}
         {touched && errors.items && <p className="text-sm text-destructive">{errors.items}</p>}
       </fieldset>
 
