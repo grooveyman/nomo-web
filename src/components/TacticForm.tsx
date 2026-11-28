@@ -1,6 +1,14 @@
-import { useState, type FormEvent } from 'react';
-import type { ChainItem, TacticBody } from '../api/types';
-import { CHAIN_ITEMS, itemLabel } from '../lib/labels';
+import { useId, useState, type FormEvent } from 'react';
+import { Loader2 } from 'lucide-react';
+import type { ChainItem, TacticBody } from '@/api/types';
+import { CHAIN_ITEMS, itemLabel } from '@/lib/labels';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Textarea } from '@/components/ui/textarea';
 
 /** name, required items (all 9 as checkboxes), bonus 20/40, English warning message. */
 export function TacticForm({
@@ -14,6 +22,7 @@ export function TacticForm({
   onSubmit: (body: TacticBody) => Promise<unknown>;
   onCancel: () => void;
 }) {
+  const id = useId();
   const [name, setName] = useState(initial?.name ?? '');
   const [items, setItems] = useState<ChainItem[]>(initial?.required_items ?? []);
   const [bonus, setBonus] = useState<20 | 40>(initial?.bonus ?? 40);
@@ -28,8 +37,8 @@ export function TacticForm({
   };
   const invalid = Object.values(errors).some(Boolean);
 
-  const toggle = (c: ChainItem) =>
-    setItems((cur) => (cur.includes(c) ? cur.filter((x) => x !== c) : CHAIN_ITEMS.filter((x) => cur.includes(x) || x === c)));
+  const toggle = (c: ChainItem, on: boolean) =>
+    setItems((cur) => CHAIN_ITEMS.filter((x) => (x === c ? on : cur.includes(x))));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -46,59 +55,70 @@ export function TacticForm({
   }
 
   return (
-    <form className="form" onSubmit={submit}>
-      <label className="field">
-        <span>Name <span className="req">*</span></span>
-        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Job fee after call" />
-        {touched && errors.name && <span className="field-error">{errors.name}</span>}
-      </label>
+    <form className="grid gap-6" onSubmit={submit}>
+      <div className="grid gap-2">
+        <Label htmlFor={`${id}-name`}>Name</Label>
+        <Input
+          id={`${id}-name`}
+          autoFocus
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="e.g. Job fee after call"
+          aria-invalid={touched && !!errors.name}
+        />
+        {touched && errors.name && <p className="text-sm text-destructive">{errors.name}</p>}
+      </div>
 
-      <fieldset className="field">
-        <legend>Required chain items <span className="req">*</span></legend>
-        <div className="checkbox-grid">
+      <fieldset className="grid gap-3">
+        <legend className="mb-1 text-sm font-medium">Required chain items</legend>
+        <div className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
           {CHAIN_ITEMS.map((c) => (
-            <label key={c} className="checkbox">
-              <input type="checkbox" checked={items.includes(c)} onChange={() => toggle(c)} />
-              <span>
-                {itemLabel(c)}
-                <span className="mono muted tiny"> {c}</span>
+            <Label key={c} className="cursor-pointer items-start font-normal">
+              <Checkbox checked={items.includes(c)} onCheckedChange={(v) => toggle(c, v === true)} className="mt-0.5" />
+              <span className="grid gap-0.5">
+                <span>{itemLabel(c)}</span>
+                <span className="font-mono text-xs text-muted-foreground">{c}</span>
               </span>
-            </label>
+            </Label>
           ))}
         </div>
-        {touched && errors.items && <span className="field-error">{errors.items}</span>}
+        {touched && errors.items && <p className="text-sm text-destructive">{errors.items}</p>}
       </fieldset>
 
-      <fieldset className="field">
-        <legend>Bonus</legend>
-        <div className="radio-row">
-          {([20, 40] as const).map((b) => (
-            <label key={b} className="radio">
-              <input type="radio" name="bonus" checked={bonus === b} onChange={() => setBonus(b)} /> +{b}
-            </label>
+      <fieldset className="grid gap-3">
+        <legend className="mb-1 text-sm font-medium">Score bonus</legend>
+        <RadioGroup value={String(bonus)} onValueChange={(v) => setBonus(Number(v) as 20 | 40)} className="flex gap-6">
+          {[20, 40].map((b) => (
+            <Label key={b} className="cursor-pointer font-normal">
+              <RadioGroupItem value={String(b)} /> +{b}
+            </Label>
           ))}
-        </div>
+        </RadioGroup>
       </fieldset>
 
-      <label className="field">
-        <span>English warning message <span className="req">*</span></span>
-        <textarea
+      <div className="grid gap-2">
+        <Label htmlFor={`${id}-msg`}>Warning message (English)</Label>
+        <Textarea
+          id={`${id}-msg`}
           rows={3}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Scammers using this pattern ask you to send a fee after the call. Do not send money."
+          aria-invalid={touched && !!errors.message}
         />
-        {touched && errors.message && <span className="field-error">{errors.message}</span>}
-      </label>
-
-      <div className="form-actions">
-        <button type="button" className="btn btn-ghost" onClick={onCancel}>
-          Cancel
-        </button>
-        <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? 'Saving…' : submitLabel}
-        </button>
+        <p className="text-xs text-muted-foreground">Shown on the phone when this tactic fires.</p>
+        {touched && errors.message && <p className="text-sm text-destructive">{errors.message}</p>}
       </div>
+
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={busy}>
+          {busy && <Loader2 className="animate-spin" />}
+          {submitLabel}
+        </Button>
+      </DialogFooter>
     </form>
   );
 }

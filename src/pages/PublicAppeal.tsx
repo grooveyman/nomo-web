@@ -1,9 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError } from '../api/client';
-import { Api } from '../api/endpoints';
-import { Logo, ThemeToggle } from '../components/Layout';
-import { errorMessage } from '../components/Toasts';
+import { AlertCircle, CircleCheck, Loader2 } from 'lucide-react';
+import { ApiError } from '@/api/client';
+import { Api } from '@/api/endpoints';
+import { AuthShell } from '@/components/AuthShell';
+import { errorMessage } from '@/components/Toasts';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 export default function PublicAppeal() {
   const [number, setNumber] = useState('');
@@ -31,86 +38,104 @@ export default function PublicAppeal() {
   }
 
   return (
-    <div className="auth-page">
-      <div className="auth-corner">
-        <ThemeToggle />
-      </div>
-      <div className="auth-card auth-card-wide">
-        <Logo />
+    <AuthShell
+      footer={
+        <>
+          Staff member?{' '}
+          <Link to="/login" className="font-medium text-foreground underline-offset-4 hover:underline">
+            Sign in
+          </Link>
+        </>
+      }
+    >
+      <Card className="shadow-sm">
         {appealId ? (
-          <div className="thanks">
-            <div className="thanks-icon" aria-hidden>✓</div>
-            <h1>Thank you</h1>
-            <p>
-              We have received your request. A reviewer will look at it and contact you at <strong>{contact}</strong>.
-            </p>
-            <p className="muted">
-              Your appeal reference: <span className="mono strong">{appealId}</span>
-            </p>
-            <button
-              type="button"
-              className="btn btn-ghost"
+          <CardContent className="grid justify-items-center gap-4 py-6 text-center" data-testid="thanks">
+            <span className="flex size-12 items-center justify-center rounded-full bg-success/10 text-success">
+              <CircleCheck className="size-6" />
+            </span>
+            <div className="grid gap-2">
+              <h1 className="text-xl font-semibold tracking-tight">Request received</h1>
+              <p className="text-muted-foreground">
+                A reviewer will look at your number and contact you at <span className="font-medium text-foreground">{contact}</span>.
+              </p>
+            </div>
+            <div className="grid w-full gap-1 rounded-lg border bg-muted/40 px-4 py-3">
+              <span className="text-xs text-muted-foreground">Reference</span>
+              <span className="font-mono text-sm font-medium break-all">{appealId}</span>
+            </div>
+            <Button
+              variant="outline"
               onClick={() => {
                 setAppealId(null);
                 setNumber('');
                 setMessage('');
               }}
             >
-              Submit another appeal
-            </button>
-          </div>
+              Submit another request
+            </Button>
+          </CardContent>
         ) : (
           <>
-            <h1>Was your number wrongly listed?</h1>
-            <p className="muted">
-              Nomo warns people about phone numbers that others reported as scams. If your number was listed by mistake, tell us and
-              a reviewer will check it. While we review, your number is marked as under review.
-            </p>
-            <form onSubmit={submit} className="form">
-              <label className="field">
-                <span>Your phone number <span className="req">*</span></span>
-                <input
-                  type="tel"
-                  required
-                  placeholder="024 123 4567 or +233241234567"
-                  value={number}
-                  onChange={(e) => {
-                    setNumber(e.target.value);
-                    setNumberError(null);
-                  }}
-                  aria-invalid={!!numberError}
-                />
-                {numberError && <span className="field-error">{numberError}</span>}
-              </label>
-              <label className="field">
-                <span>How can we reach you? <span className="req">*</span></span>
-                <input required placeholder="Phone or e-mail" value={contact} onChange={(e) => setContact(e.target.value)} />
-              </label>
-              <label className="field">
-                <span>Tell us why this number is not a scam <span className="req">*</span></span>
-                <textarea
-                  required
-                  rows={4}
-                  placeholder="e.g. This is my pharmacy line. I call customers when their medicine is ready."
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                />
-              </label>
-              {error && (
-                <div className="inline-error" role="alert">
-                  {error}
+            <CardHeader>
+              <CardTitle className="text-xl font-semibold tracking-tight">Was your number listed by mistake?</CardTitle>
+              <CardDescription className="leading-relaxed">
+                Nomo warns people about numbers others reported as scams. Tell us why yours is genuine and a reviewer will check it. Your
+                number is marked as under review in the meantime.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={submit} className="grid gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="number">Your phone number</Label>
+                  <Input
+                    id="number"
+                    type="tel"
+                    required
+                    placeholder="024 123 4567"
+                    value={number}
+                    onChange={(e) => {
+                      setNumber(e.target.value);
+                      setNumberError(null);
+                    }}
+                    aria-invalid={!!numberError}
+                  />
+                  {numberError && (
+                    <p className="text-sm text-destructive" data-testid="number-error">
+                      {numberError}
+                    </p>
+                  )}
                 </div>
-              )}
-              <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
-                {busy ? 'Sending…' : 'Ask for a review'}
-              </button>
-            </form>
+                <div className="grid gap-2">
+                  <Label htmlFor="contact">How can we reach you?</Label>
+                  <Input id="contact" required placeholder="Phone number or e-mail" value={contact} onChange={(e) => setContact(e.target.value)} />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="message">Why is this number not a scam?</Label>
+                  <Textarea
+                    id="message"
+                    required
+                    rows={4}
+                    placeholder="e.g. This is my pharmacy line. I call customers when their medicine is ready."
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                  />
+                </div>
+                {error && (
+                  <Alert variant="destructive">
+                    <AlertCircle />
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
+                <Button type="submit" size="lg" className="w-full" disabled={busy}>
+                  {busy && <Loader2 className="animate-spin" />}
+                  Request a review
+                </Button>
+              </form>
+            </CardContent>
           </>
         )}
-        <p className="muted small">
-          Staff? <Link to="/login">Sign in</Link>
-        </p>
-      </div>
-    </div>
+      </Card>
+    </AuthShell>
   );
 }

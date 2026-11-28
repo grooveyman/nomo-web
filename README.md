@@ -1,6 +1,8 @@
 # Nomo Web Dashboard
 
-Oversight dashboard and public appeal page for **MoMo Fraud Shield (Nomo)**. React + TypeScript + Vite, talking only to the Nomo backend's `/v1` endpoints.
+Oversight dashboard and public appeal page for **MoMo Fraud Shield (Nomo)**. React + TypeScript + Vite, styled with Tailwind CSS v4 and [shadcn/ui](https://ui.shadcn.com) (Radix, neutral theme, Geist font), talking only to the Nomo backend's `/v1` endpoints.
+
+Light mode is the default; the theme toggle (header, or the user menu in the sidebar) switches to dark and is remembered per browser. Add more shadcn components with `npx shadcn@latest add <name>`.
 
 - Live backend: https://nomo-backend-9bcg.onrender.com (Swagger UI at `/docs`)
 - The free Render instance sleeps after 15 min idle; the app shows a "Waking the server…" banner until `GET /v1/health` answers. Open the site a minute before a demo.
@@ -54,7 +56,8 @@ src/
   config.ts            API_BASE_URL
   api/                 client.ts (fetch, JWT, errors, 401), types.ts, endpoints.ts
   auth/                AuthContext.tsx, RequireRole.tsx
-  components/          Layout, Toasts, badges, ChainChips, TimeAgo, MaskedNumber, ReasonDialog, TacticForm, …
+  components/          Layout (sidebar shell), badges, ChainChips, StatTile, ReasonDialog, TacticForm, theme, …
+  components/ui/       shadcn/ui primitives (generated)
   pages/               one file per route
-  lib/                 labels.ts (chain item labels, colours), format.ts (Ghana time, masking), theme.ts
+  lib/                 labels.ts (chain item labels, colours), format.ts (Ghana time, masking), utils.ts (cn)
 ```

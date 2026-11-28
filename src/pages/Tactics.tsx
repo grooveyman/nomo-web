@@ -1,14 +1,22 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Api } from '../api/endpoints';
-import type { Tactic } from '../api/types';
-import { useAuth } from '../auth/AuthContext';
-import { ChainChips } from '../components/ChainChips';
-import { Modal } from '../components/Modal';
-import { StateBadge } from '../components/StatusBadge';
-import { Empty, ErrorState, Loading } from '../components/States';
-import { TacticForm } from '../components/TacticForm';
-import { useToast } from '../components/Toasts';
+import { Plus, Target } from 'lucide-react';
+import { Api } from '@/api/endpoints';
+import type { Tactic } from '@/api/types';
+import { useAuth } from '@/auth/AuthContext';
+import { StateBadge } from '@/components/badges';
+import { ChainChips } from '@/components/ChainChips';
+import { Modal } from '@/components/Modal';
+import { PageHeader } from '@/components/PageHeader';
+import { Empty, ErrorState, Loading } from '@/components/States';
+import { TacticForm } from '@/components/TacticForm';
+import { useToast } from '@/components/Toasts';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export default function Tactics() {
   const { hasRole } = useAuth();
@@ -41,89 +49,101 @@ export default function Tactics() {
   }
 
   return (
-    <div className="page">
-      <div className="page-head">
-        <h1>Tactics</h1>
-        {canEdit ? (
-          <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
-            + New tactic
-          </button>
-        ) : (
-          <span className="muted small">Read only</span>
-        )}
-      </div>
+    <div className="grid gap-6">
+      <PageHeader
+        title="Tactics"
+        description="Learned scam tactics that add to a phone’s risk score when all required items occur"
+        actions={
+          canEdit ? (
+            <Button onClick={() => setCreating(true)}>
+              <Plus /> New tactic
+            </Button>
+          ) : (
+            <Badge variant="outline">Read only</Badge>
+          )
+        }
+      />
 
       {isPending ? (
         <Loading />
       ) : error && !data ? (
         <ErrorState error={error} onRetry={refetch} />
-      ) : !data?.items.length ? (
-        <Empty>No tactics yet. Approve a tactic candidate on the Review page or create one.</Empty>
       ) : (
-        <section className="card card-flush">
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Required items</th>
-                  <th>Bonus</th>
-                  <th>Status</th>
-                  <th className="num">Times fired</th>
-                  <th className="num">False alarms</th>
-                </tr>
-              </thead>
-              <tbody>
+        <Card className="gap-0 py-0 shadow-xs">
+          {!data?.items.length ? (
+            <Empty title="No tactics yet" icon={<Target />}>
+              Approve a tactic candidate in the review queue{canEdit ? ', or create one' : ''}.
+            </Empty>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="pl-4">Name</TableHead>
+                  <TableHead>Required items</TableHead>
+                  <TableHead>Bonus</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Times fired</TableHead>
+                  <TableHead className="pr-4 text-right">False alarms</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {data.items.map((t) => (
-                  <tr key={t.tactic_id}>
-                    <td>
-                      <div className="strong">{t.name}</div>
-                      <div className="muted small clamp" title={t.messages.en}>{t.messages.en}</div>
-                    </td>
-                    <td><ChainChips items={t.required_items} size="sm" /></td>
-                    <td>
+                  <TableRow key={t.tactic_id}>
+                    <TableCell className="max-w-sm pl-4 whitespace-normal">
+                      <div className="font-medium">{t.name}</div>
+                      <div className="line-clamp-2 text-sm text-muted-foreground" title={t.messages.en}>
+                        {t.messages.en}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <ChainChips items={t.required_items} size="sm" />
+                    </TableCell>
+                    <TableCell>
                       {canEdit ? (
-                        <select
-                          value={t.bonus}
+                        <Select
+                          value={String(t.bonus)}
                           disabled={busyId === t.tactic_id}
-                          onChange={(e) => patch(t, { bonus: Number(e.target.value) as 20 | 40 })}
-                          aria-label={`Bonus for ${t.name}`}
+                          onValueChange={(v) => patch(t, { bonus: Number(v) as 20 | 40 })}
                         >
-                          <option value={20}>+20</option>
-                          <option value={40}>+40</option>
-                        </select>
+                          <SelectTrigger size="sm" className="w-20" aria-label={`Bonus for ${t.name}`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="20">+20</SelectItem>
+                            <SelectItem value="40">+40</SelectItem>
+                          </SelectContent>
+                        </Select>
                       ) : (
-                        <strong>+{t.bonus}</strong>
+                        <span className="font-medium tabular">+{t.bonus}</span>
                       )}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       {canEdit ? (
-                        <label className="switch" title="Active / inactive">
-                          <input
-                            type="checkbox"
+                        <label className="inline-flex cursor-pointer items-center gap-2 text-sm">
+                          <Switch
                             checked={t.status === 'ACTIVE'}
                             disabled={busyId === t.tactic_id}
-                            onChange={(e) => patch(t, { status: e.target.checked ? 'ACTIVE' : 'INACTIVE' })}
+                            onCheckedChange={(on) => patch(t, { status: on ? 'ACTIVE' : 'INACTIVE' })}
+                            aria-label={`${t.name} active`}
                           />
-                          <span className="switch-track" aria-hidden />
-                          <span>{t.status === 'ACTIVE' ? 'Active' : 'Inactive'}</span>
+                          {t.status === 'ACTIVE' ? 'Active' : 'Inactive'}
                         </label>
                       ) : (
                         <StateBadge value={t.status} />
                       )}
-                    </td>
-                    <td className="num">{t.times_fired}</td>
-                    <td className="num">{t.false_alarms}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="text-right tabular">{t.times_fired}</TableCell>
+                    <TableCell className="pr-4 text-right tabular">{t.false_alarms}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+              </TableBody>
+            </Table>
+          )}
+        </Card>
       )}
 
       {creating && (
-        <Modal title="New tactic" onClose={() => setCreating(false)} wide>
+        <Modal title="New tactic" description="Phones receive it on their next sync." onClose={() => setCreating(false)} wide>
           <TacticForm
             submitLabel="Create tactic"
             onCancel={() => setCreating(false)}

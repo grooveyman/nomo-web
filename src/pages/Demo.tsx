@@ -1,10 +1,18 @@
 import { useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Api } from '../api/endpoints';
-import type { ChainItem } from '../api/types';
-import { ChainChips } from '../components/ChainChips';
-import { Modal } from '../components/Modal';
-import { useToast, errorMessage } from '../components/Toasts';
+import { Loader2, RotateCcw } from 'lucide-react';
+import { Api } from '@/api/endpoints';
+import type { ChainItem } from '@/api/types';
+import { ChainChips } from '@/components/ChainChips';
+import { Modal } from '@/components/Modal';
+import { PageHeader } from '@/components/PageHeader';
+import { errorMessage, useToast } from '@/components/Toasts';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 
 type Result = { ok: boolean; body: unknown } | null;
 
@@ -28,23 +36,41 @@ const FALSE_ALARM = {
   count: 3,
 };
 
-function ResultBox({ result }: { result: Result }) {
-  if (!result) return null;
+function Control({
+  title,
+  description,
+  children,
+  action,
+  result,
+}: {
+  title: string;
+  description: ReactNode;
+  children?: ReactNode;
+  action: ReactNode;
+  result: Result;
+}) {
   return (
-    <pre className={result.ok ? 'result result-ok' : 'result result-err'}>
-      {typeof result.body === 'string' ? result.body : JSON.stringify(result.body, null, 2)}
-    </pre>
-  );
-}
-
-function Control({ title, description, children, result }: { title: string; description: ReactNode; children: ReactNode; result: Result }) {
-  return (
-    <section className="card demo-card">
-      <h2>{title}</h2>
-      <div className="muted">{description}</div>
-      <div className="demo-controls">{children}</div>
-      <ResultBox result={result} />
-    </section>
+    <Card className="shadow-xs">
+      <CardHeader>
+        <CardTitle className="text-base font-semibold">{title}</CardTitle>
+        <CardDescription className="leading-relaxed">{description}</CardDescription>
+      </CardHeader>
+      {children && <CardContent>{children}</CardContent>}
+      <CardFooter className="mt-auto flex-col items-stretch gap-3 border-t">
+        <div>{action}</div>
+        {result && (
+          <pre
+            className={cn(
+              'overflow-x-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-relaxed',
+              result.ok ? 'border-l-2 border-l-success' : 'border-l-2 border-l-danger',
+            )}
+            data-testid="result"
+          >
+            {JSON.stringify(result.body, null, 2)}
+          </pre>
+        )}
+      </CardFooter>
+    </Card>
   );
 }
 
@@ -72,106 +98,96 @@ export default function Demo() {
     }
   }
 
+  const spin = (key: string) => busy === key && <Loader2 className="animate-spin" />;
+
   return (
-    <div className="page">
-      <div className="page-head">
-        <h1>Demo control</h1>
-        <span className="muted small">Each button shows the API response under it</span>
-      </div>
+    <div className="grid gap-6">
+      <PageHeader title="Demo control" description="Drive the live demo. Each action shows the API response below it." />
 
-      <div className="grid-2">
-        <Control
-          title="Reset demo data"
-          description="Restores the seed data and sets sync_version back to 1."
-          result={results.reset ?? null}
-        >
-          <button type="button" className="btn btn-danger" disabled={busy === 'reset'} onClick={() => setConfirmReset(true)}>
-            {busy === 'reset' ? 'Resetting…' : 'Reset demo data'}
-          </button>
-        </Control>
-
+      <div className="grid gap-4 lg:grid-cols-2">
         <Control
           title="Simulate reports"
-          description="Creates reports from distinct phones. 3 distinct reporters confirm a number."
+          description="Creates reports for a number from distinct phones. Three distinct reporters confirm it."
           result={results.reports ?? null}
+          action={
+            <Button
+              disabled={busy === 'reports' || !number.trim() || count < 1}
+              onClick={() => run('reports', () => Api.simulateReports(number.trim(), count), `Simulated ${count} reports for ${number}`)}
+            >
+              {spin('reports')} Simulate reports
+            </Button>
+          }
         >
-          <label className="field field-inline">
-            <span>Number</span>
-            <input className="mono" value={number} onChange={(e) => setNumber(e.target.value)} />
-          </label>
-          <label className="field field-inline field-narrow">
-            <span>Count</span>
-            <input type="number" min={1} max={50} value={count} onChange={(e) => setCount(Number(e.target.value))} />
-          </label>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={busy === 'reports' || !number.trim() || count < 1}
-            onClick={() => run('reports', () => Api.simulateReports(number.trim(), count), `Simulated ${count} reports for ${number}`)}
-          >
-            {busy === 'reports' ? 'Sending…' : 'Simulate reports'}
-          </button>
+          <div className="grid grid-cols-[1fr_6rem] gap-3">
+            <div className="grid gap-2">
+              <Label htmlFor="sim-number">Number</Label>
+              <Input id="sim-number" className="font-mono" value={number} onChange={(e) => setNumber(e.target.value)} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="sim-count">Count</Label>
+              <Input id="sim-count" type="number" min={1} max={50} value={count} onChange={(e) => setCount(Number(e.target.value))} />
+            </div>
+          </div>
         </Control>
+
+        <Control
+          title="Reset demo data"
+          description="Restores the seed data and sets the sync version back to 1. Use before every demo."
+          result={results.reset ?? null}
+          action={
+            <Button variant="destructive" disabled={busy === 'reset'} onClick={() => setConfirmReset(true)}>
+              {busy === 'reset' ? <Loader2 className="animate-spin" /> : <RotateCcw />} Reset demo data
+            </Button>
+          }
+        />
 
         <Control
           title="Simulate missed scams"
-          description={
-            <>
-              3 phones say “I was scammed” after a LOW warning on <ChainChips signature={MISSED.signature} size="sm" />. A PENDING +10
-              correction appears in Review.
-            </>
-          }
+          description="Three phones report “I was scammed” after a low warning. A pending +10 correction appears in the review queue."
           result={results.missed ?? null}
+          action={
+            <Button variant="outline" disabled={busy === 'missed'} onClick={() => run('missed', () => Api.simulateOutcomes(MISSED), 'Simulated 3 missed scams')}>
+              {spin('missed')} Simulate missed scams
+            </Button>
+          }
         >
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={busy === 'missed'}
-            onClick={() => run('missed', () => Api.simulateOutcomes(MISSED), 'Simulated 3 missed scams')}
-          >
-            {busy === 'missed' ? 'Sending…' : 'Simulate missed scams'}
-          </button>
+          <ChainChips signature={MISSED.signature} size="sm" />
         </Control>
 
         <Control
           title="Simulate false alarms"
-          description={
-            <>
-              3 phones say “I know this person” after a HIGH warning on <ChainChips signature={FALSE_ALARM.signature} size="sm" />. A
-              PENDING −10 correction appears in Review.
-            </>
-          }
+          description="Three phones say “I know this person” after a high warning. A pending −10 correction appears in the review queue."
           result={results.false ?? null}
+          action={
+            <Button variant="outline" disabled={busy === 'false'} onClick={() => run('false', () => Api.simulateOutcomes(FALSE_ALARM), 'Simulated 3 false alarms')}>
+              {spin('false')} Simulate false alarms
+            </Button>
+          }
         >
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={busy === 'false'}
-            onClick={() => run('false', () => Api.simulateOutcomes(FALSE_ALARM), 'Simulated 3 false alarms')}
-          >
-            {busy === 'false' ? 'Sending…' : 'Simulate false alarms'}
-          </button>
+          <ChainChips signature={FALSE_ALARM.signature} size="sm" />
         </Control>
       </div>
 
       {confirmReset && (
-        <Modal title="Reset demo data?" onClose={() => setConfirmReset(false)}>
-          <p>This deletes everything created since the seed (reports, alerts, decisions, tactics) and restores the demo data.</p>
-          <div className="form-actions">
-            <button type="button" className="btn btn-ghost" onClick={() => setConfirmReset(false)}>
+        <Modal
+          title="Reset demo data?"
+          description="This deletes everything created since the seed (reports, alerts, decisions and tactics) and restores the demo data."
+          onClose={() => setConfirmReset(false)}
+        >
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmReset(false)}>
               Cancel
-            </button>
-            <button
-              type="button"
-              className="btn btn-danger"
+            </Button>
+            <Button
+              variant="destructive"
               onClick={() => {
                 setConfirmReset(false);
                 run('reset', Api.demoReset, 'Demo data reset');
               }}
             >
               Reset
-            </button>
-          </div>
+            </Button>
+          </DialogFooter>
         </Modal>
       )}
     </div>

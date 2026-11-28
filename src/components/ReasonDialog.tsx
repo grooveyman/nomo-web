@@ -1,9 +1,15 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { DialogFooter } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Modal } from './Modal';
 
 /** Modal asking for a reason (required) or a note (optional). */
 export function ReasonDialog({
   title,
+  description,
   label = 'Reason',
   required = true,
   confirmLabel = 'Confirm',
@@ -13,6 +19,7 @@ export function ReasonDialog({
   onClose,
 }: {
   title: string;
+  description?: ReactNode;
   label?: string;
   required?: boolean;
   confirmLabel?: string;
@@ -21,6 +28,7 @@ export function ReasonDialog({
   onSubmit: (text: string) => Promise<unknown>;
   onClose: () => void;
 }) {
+  const id = useId();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -35,38 +43,42 @@ export function ReasonDialog({
       await onSubmit(text.trim());
       onClose();
     } catch {
-      // the caller already showed a toast; keep the dialog open
+      // caller already showed a toast; keep the dialog open
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Modal title={title} onClose={onClose}>
-      <form onSubmit={submit} className="form">
+    <Modal title={title} description={description} onClose={onClose}>
+      <form onSubmit={submit} className="grid gap-4">
         {children}
-        <label className="field">
-          <span>
-            {label} {required ? <span className="req">*</span> : <span className="muted">(optional)</span>}
-          </span>
-          <textarea
+        <div className="grid gap-2">
+          <Label htmlFor={id}>
+            {label}
+            {required ? <span className="text-destructive">*</span> : <span className="font-normal text-muted-foreground">(optional)</span>}
+          </Label>
+          <Textarea
+            id={id}
             autoFocus
             rows={3}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onBlur={() => setTouched(true)}
             aria-invalid={touched && invalid}
+            placeholder={required ? 'Why are you making this change?' : 'Add a note for the audit log'}
           />
-          {touched && invalid && <span className="field-error">{label} is required</span>}
-        </label>
-        <div className="form-actions">
-          <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className={danger ? 'btn btn-danger' : 'btn btn-primary'} disabled={busy}>
-            {busy ? 'Saving…' : confirmLabel}
-          </button>
+          {touched && invalid && <p className="text-sm text-destructive">{label} is required</p>}
         </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant={danger ? 'destructive' : 'default'} disabled={busy}>
+            {busy && <Loader2 className="animate-spin" />}
+            {confirmLabel}
+          </Button>
+        </DialogFooter>
       </form>
     </Modal>
   );

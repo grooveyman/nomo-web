@@ -1,14 +1,20 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Api } from '../api/endpoints';
-import type { NumberStatus } from '../api/types';
-import { Pagination } from '../components/Pagination';
-import { StatusBadge } from '../components/StatusBadge';
-import { Empty, ErrorState, Loading } from '../components/States';
-import { TimeAgo } from '../components/TimeAgo';
-import { NUMBER_STATUSES, STATUS_LABELS } from '../lib/labels';
-import { ago } from '../lib/format';
+import { Loader2, Search } from 'lucide-react';
+import { Api } from '@/api/endpoints';
+import type { NumberStatus } from '@/api/types';
+import { StatusBadge } from '@/components/badges';
+import { PageHeader } from '@/components/PageHeader';
+import { Pagination } from '@/components/Pagination';
+import { Empty, ErrorState, Loading } from '@/components/States';
+import { TimeAgo } from '@/components/TimeAgo';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { NUMBER_STATUSES, STATUS_LABELS } from '@/lib/labels';
+import { ago } from '@/lib/format';
 
 const PAGE_SIZE = 50;
 
@@ -41,75 +47,87 @@ export default function Numbers() {
     refetchInterval: 5000,
   });
 
-  return (
-    <div className="page">
-      <div className="page-head">
-        <h1>Numbers</h1>
-        {isFetching && <span className="spinner" aria-label="Refreshing" />}
-      </div>
+  const open = (n: string) => navigate(`/numbers/${encodeURIComponent(n)}`);
 
-      <div className="toolbar">
-        <div className="segmented" role="tablist" aria-label="Status filter">
-          <button type="button" className={!status ? 'active' : ''} onClick={() => update({ status: undefined, page: undefined })}>
-            All
-          </button>
-          {NUMBER_STATUSES.map((s) => (
-            <button key={s} type="button" className={status === s ? 'active' : ''} onClick={() => update({ status: s, page: undefined })}>
-              {STATUS_LABELS[s]}
-            </button>
-          ))}
+  return (
+    <div className="grid gap-6">
+      <PageHeader title="Numbers" description="Phone numbers reported by Nomo users, and their current status" />
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs value={status ?? 'ALL'} onValueChange={(v) => update({ status: v === 'ALL' ? undefined : v, page: undefined })}>
+          <TabsList>
+            <TabsTrigger value="ALL">All</TabsTrigger>
+            {NUMBER_STATUSES.map((s) => (
+              <TabsTrigger key={s} value={s}>
+                {STATUS_LABELS[s]}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+        <div className="relative w-full sm:w-80">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            className="pl-8"
+            placeholder="Search 0241, 233241, +233 24…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search numbers"
+          />
+          {isFetching && <Loader2 className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
         </div>
-        <input
-          type="search"
-          className="search"
-          placeholder="Search number (0241, 233241, +233 24…)"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          aria-label="Search numbers"
-        />
       </div>
 
       {isPending ? (
         <Loading />
       ) : error && !data ? (
         <ErrorState error={error} onRetry={refetch} />
-      ) : !data || data.items.length === 0 ? (
-        <Empty>No numbers match.</Empty>
       ) : (
-        <section className="card card-flush">
-          <div className="table-wrap">
-            <table className="table table-click">
-              <thead>
-                <tr>
-                  <th>Number</th>
-                  <th>Status</th>
-                  <th className="num">Distinct reporters</th>
-                  <th className="num">Unblocks</th>
-                  <th>First reported</th>
-                  <th>Last reported</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.items.map((n) => (
-                  <tr
-                    key={n.number}
-                    tabIndex={0}
-                    onClick={() => navigate(`/numbers/${encodeURIComponent(n.number)}`)}
-                    onKeyDown={(e) => e.key === 'Enter' && navigate(`/numbers/${encodeURIComponent(n.number)}`)}
-                  >
-                    <td className="mono strong">{n.number}</td>
-                    <td><StatusBadge status={n.status} /></td>
-                    <td className="num">{n.distinct_reporters}</td>
-                    <td className="num">{n.unblock_count}</td>
-                    <td><TimeAgo iso={n.first_reported_at} /></td>
-                    <td title={n.last_reported_at ?? ''}>{n.last_reported_at ? ago(n.last_reported_at) : '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onChange={(p) => update({ page: String(p) })} />
-        </section>
+        <Card className="gap-0 py-0 shadow-xs">
+          {!data || data.items.length === 0 ? (
+            <Empty title="No numbers found">Try a different search or status filter.</Empty>
+          ) : (
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="pl-4">Number</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Distinct reporters</TableHead>
+                    <TableHead className="text-right">Unblocks</TableHead>
+                    <TableHead>First reported</TableHead>
+                    <TableHead className="pr-4">Last reported</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((n) => (
+                    <TableRow
+                      key={n.number}
+                      tabIndex={0}
+                      className="cursor-pointer"
+                      onClick={() => open(n.number)}
+                      onKeyDown={(e) => e.key === 'Enter' && open(n.number)}
+                    >
+                      <TableCell className="pl-4 font-mono font-medium">{n.number}</TableCell>
+                      <TableCell>
+                        <StatusBadge status={n.status} />
+                      </TableCell>
+                      <TableCell className="text-right tabular">{n.distinct_reporters}</TableCell>
+                      <TableCell className="text-right tabular">{n.unblock_count}</TableCell>
+                      <TableCell>
+                        <TimeAgo iso={n.first_reported_at} />
+                      </TableCell>
+                      <TableCell className="pr-4 text-muted-foreground" title={n.last_reported_at ?? ''}>
+                        {n.last_reported_at ? ago(n.last_reported_at) : '—'}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onChange={(p) => update({ page: String(p) })} />
+            </>
+          )}
+        </Card>
       )}
     </div>
   );

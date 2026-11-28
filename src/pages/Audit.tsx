@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Api } from '../api/endpoints';
-import { Pagination } from '../components/Pagination';
-import { Empty, ErrorState, Loading } from '../components/States';
-import { TimeAgo } from '../components/TimeAgo';
+import { Api } from '@/api/endpoints';
+import { PageHeader } from '@/components/PageHeader';
+import { Pagination } from '@/components/Pagination';
+import { Empty, ErrorState, Loading } from '@/components/States';
+import { TimeAgo } from '@/components/TimeAgo';
+import { Card } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const PAGE_SIZE = 100;
 
@@ -17,39 +20,50 @@ export default function Audit() {
   });
 
   return (
-    <div className="page">
-      <div className="page-head">
-        <h1>Audit log</h1>
-        <span className="muted small">Newest first</span>
-      </div>
+    <div className="grid gap-6">
+      <PageHeader title="Audit log" description="Every sign-in, decision and export, newest first" />
       {isPending ? (
         <Loading />
       ) : error && !data ? (
         <ErrorState error={error} onRetry={refetch} />
-      ) : !data?.items.length ? (
-        <Empty>No audit entries.</Empty>
       ) : (
-        <section className="card card-flush">
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr><th>Time</th><th>User</th><th>Action</th><th>Target</th><th>Details</th></tr>
-              </thead>
-              <tbody>
-                {data.items.map((a, i) => (
-                  <tr key={`${a.at}-${i}`}>
-                    <td><TimeAgo iso={a.at} stacked /></td>
-                    <td>{a.user_email ?? <span className="muted">system / public</span>}</td>
-                    <td><span className="pill mono">{a.action}</span></td>
-                    <td className="mono small">{a.target ?? '—'}</td>
-                    <td><code className="json">{JSON.stringify(a.details)}</code></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onChange={setPage} />
-        </section>
+        <Card className="gap-0 py-0 shadow-xs">
+          {!data?.items.length ? (
+            <Empty title="No entries yet" />
+          ) : (
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="pl-4">Time</TableHead>
+                    <TableHead>User</TableHead>
+                    <TableHead>Action</TableHead>
+                    <TableHead>Target</TableHead>
+                    <TableHead className="pr-4">Details</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.items.map((a, i) => (
+                    <TableRow key={`${a.at}-${i}`}>
+                      <TableCell className="pl-4">
+                        <TimeAgo iso={a.at} stacked />
+                      </TableCell>
+                      <TableCell>{a.user_email ?? <span className="text-muted-foreground">Public</span>}</TableCell>
+                      <TableCell>
+                        <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-medium">{a.action}</span>
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">{a.target ?? '—'}</TableCell>
+                      <TableCell className="max-w-md pr-4 font-mono text-xs break-all whitespace-normal text-muted-foreground">
+                        {JSON.stringify(a.details)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onChange={setPage} />
+            </>
+          )}
+        </Card>
       )}
     </div>
   );

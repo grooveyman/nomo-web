@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { api, setToken, setUnauthorizedHandler } from '../api/client';
-import type { LoginResult, Role, User } from '../api/types';
+import { api, setToken, setUnauthorizedHandler } from '@/api/client';
+import type { LoginResult, Role, User } from '@/api/types';
 
 interface AuthValue {
   user: User | null;

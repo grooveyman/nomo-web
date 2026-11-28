@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
-import type { Role } from '../api/types';
+import type { Role } from '@/api/types';
 import { useAuth } from './AuthContext';
 
 export function RequireRole({ roles, children }: { roles?: Role[]; children: ReactNode }) {

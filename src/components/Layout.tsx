@@ -1,95 +1,202 @@
-import { NavLink, Outlet } from 'react-router-dom';
-import clsx from 'clsx';
-import type { Role } from '../api/types';
-import { useAuth } from '../auth/AuthContext';
-import { useTheme } from '../lib/theme';
-import { useSyncVersion } from './HealthBanner';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useTheme } from 'next-themes';
+import {
+  Activity, ChevronsUpDown, Download, FlaskConical, Gauge, Hash, Layers, LogOut, Moon, ScrollText,
+  ShieldCheck, Sun, Target, type LucideIcon,
+} from 'lucide-react';
+import type { Role } from '@/api/types';
+import { Api } from '@/api/endpoints';
+import { useAuth } from '@/auth/AuthContext';
+import {
+  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader,
+  SidebarInset, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail,
+  SidebarTrigger, useSidebar,
+} from '@/components/ui/sidebar';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { LogoMark } from './Logo';
+import { ServerStatus } from './HealthBanner';
+import { ThemeToggle } from './theme';
 
-interface NavItem { to: string; label: string; roles?: Role[] }
+interface NavItem { to: string; label: string; icon: LucideIcon; roles?: Role[]; badge?: 'review' }
+interface NavGroup { label: string; items: NavItem[] }
 
-const NAV: NavItem[] = [
-  { to: '/', label: 'Overview' },
-  { to: '/alerts', label: 'Live alerts' },
-  { to: '/numbers', label: 'Numbers' },
-  { to: '/review', label: 'Review', roles: ['ADMIN', 'REVIEWER'] },
-  { to: '/sequences', label: 'Sequences', roles: ['ADMIN', 'REVIEWER'] },
-  { to: '/tactics', label: 'Tactics' },
-  { to: '/exports', label: 'Exports' },
-  { to: '/audit', label: 'Audit', roles: ['ADMIN'] },
-  { to: '/demo', label: 'Demo', roles: ['ADMIN'] },
+const NAV: NavGroup[] = [
+  {
+    label: 'Monitor',
+    items: [
+      { to: '/', label: 'Overview', icon: Gauge },
+      { to: '/alerts', label: 'Live alerts', icon: Activity },
+      { to: '/numbers', label: 'Numbers', icon: Hash },
+    ],
+  },
+  {
+    label: 'Rules',
+    items: [
+      { to: '/review', label: 'Review queue', icon: ShieldCheck, roles: ['ADMIN', 'REVIEWER'], badge: 'review' },
+      { to: '/sequences', label: 'Sequences', icon: Layers, roles: ['ADMIN', 'REVIEWER'] },
+      { to: '/tactics', label: 'Tactics', icon: Target },
+    ],
+  },
+  {
+    label: 'Data',
+    items: [
+      { to: '/exports', label: 'Exports', icon: Download },
+      { to: '/audit', label: 'Audit log', icon: ScrollText, roles: ['ADMIN'] },
+      { to: '/demo', label: 'Demo control', icon: FlaskConical, roles: ['ADMIN'] },
+    ],
+  },
 ];
 
-export function Logo() {
+export const PAGE_TITLES: Record<string, string> = Object.fromEntries(NAV.flatMap((g) => g.items.map((i) => [i.to, i.label])));
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
+function UserMenu() {
+  const { user, logout } = useAuth();
+  const { isMobile } = useSidebar();
+  const { resolvedTheme, setTheme } = useTheme();
+  if (!user) return null;
   return (
-    <span className="logo">
-      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden>
-        <path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7L16 2z" fill="currentColor" />
-        <path d="m11 16 4 4 7-8" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <span className="logo-text">
-        Nomo <span className="logo-sub">MoMo Fraud Shield</span>
-      </span>
-    </span>
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent">
+              <Avatar className="size-8 rounded-lg">
+                <AvatarFallback className="rounded-lg text-xs">{initials(user.name)}</AvatarFallback>
+              </Avatar>
+              <span className="grid flex-1 text-left text-sm leading-tight">
+                <span className="truncate font-medium">{user.name}</span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {user.role.charAt(0) + user.role.slice(1).toLowerCase()}
+                  {user.provider ? ` · ${user.provider}` : ''}
+                </span>
+              </span>
+              <ChevronsUpDown className="ml-auto size-4" />
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-60 rounded-lg" side={isMobile ? 'bottom' : 'right'} align="end" sideOffset={6}>
+            <DropdownMenuLabel className="font-normal">
+              <div className="grid gap-0.5">
+                <span className="font-medium">{user.name}</span>
+                <span className="text-xs text-muted-foreground">{user.email}</span>
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuItem onSelect={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
+                {resolvedTheme === 'dark' ? <Sun /> : <Moon />}
+                {resolvedTheme === 'dark' ? 'Light mode' : 'Dark mode'}
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={logout}>
+              <LogOut /> Sign out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
   );
 }
 
-export function ThemeToggle() {
-  const { theme, toggle } = useTheme();
+function AppSidebar() {
+  const { user, hasRole } = useAuth();
+  const { pathname } = useLocation();
+  const { setOpenMobile } = useSidebar();
+  const canReview = hasRole('ADMIN', 'REVIEWER');
+  const { data: stats } = useQuery({ queryKey: ['stats'], queryFn: Api.stats, refetchInterval: 10_000, enabled: canReview });
+  const waiting = stats ? stats.pending_corrections + stats.open_candidates + stats.open_appeals : 0;
+
+  const isActive = (to: string) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(to + '/'));
+
   return (
-    <button
-      type="button"
-      className="icon-button"
-      onClick={toggle}
-      aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-      title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-    >
-      {theme === 'dark' ? '☀' : '☾'}
-    </button>
+    <Sidebar collapsible="icon" variant="inset">
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" asChild>
+              <Link to="/">
+                <LogoMark />
+                <span className="grid flex-1 text-left leading-tight">
+                  <span className="font-semibold tracking-tight">Nomo</span>
+                  <span className="text-xs text-muted-foreground">MoMo Fraud Shield</span>
+                </span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+      <SidebarContent>
+        {NAV.map((group) => {
+          const items = group.items.filter((i) => !i.roles || (user && i.roles.includes(user.role)));
+          if (!items.length) return null;
+          return (
+            <SidebarGroup key={group.label}>
+              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {items.map((item) => (
+                    <SidebarMenuItem key={item.to}>
+                      <SidebarMenuButton asChild isActive={isActive(item.to)} tooltip={item.label}>
+                        <NavLink to={item.to} end={item.to === '/'} onClick={() => setOpenMobile(false)}>
+                          <item.icon />
+                          <span>{item.label}</span>
+                        </NavLink>
+                      </SidebarMenuButton>
+                      {item.badge === 'review' && waiting > 0 && <SidebarMenuBadge className="tabular">{waiting}</SidebarMenuBadge>}
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          );
+        })}
+      </SidebarContent>
+      <SidebarFooter>
+        <UserMenu />
+      </SidebarFooter>
+      <SidebarRail />
+    </Sidebar>
+  );
+}
+
+function Header() {
+  const { pathname } = useLocation();
+  const title = pathname.startsWith('/numbers/') ? 'Number' : PAGE_TITLES[pathname] ?? '';
+  return (
+    <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 rounded-t-xl border-b bg-background px-4">
+      <SidebarTrigger className="-ml-1" />
+      <span className="ml-1 border-l pl-3 text-sm font-medium">{title}</span>
+      <div className="ml-auto flex items-center gap-2">
+        <ServerStatus />
+        <ThemeToggle />
+      </div>
+    </header>
   );
 }
 
 export function Layout() {
-  const { user, logout } = useAuth();
-  const syncVersion = useSyncVersion();
-  const nav = NAV.filter((n) => !n.roles || (user && n.roles.includes(user.role)));
-
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="topbar-row">
-          <Logo />
-          <div className="topbar-right">
-            {syncVersion !== undefined && (
-              <span className="pill muted" title="Rules version phones sync to">
-                sync v{syncVersion}
-              </span>
-            )}
-            {user && (
-              <span className="user">
-                <span className="user-name">{user.name}</span>
-                <span className="pill pill-role">
-                  {user.role}
-                  {user.provider ? ` · ${user.provider}` : ''}
-                </span>
-              </span>
-            )}
-            <ThemeToggle />
-            <button type="button" className="btn btn-ghost btn-sm" onClick={logout}>
-              Sign out
-            </button>
-          </div>
-        </div>
-        <nav className="nav" aria-label="Main">
-          {nav.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => clsx('nav-link', isActive && 'active')}>
-              {n.label}
-            </NavLink>
-          ))}
-        </nav>
-      </header>
-      <main className="main">
-        <Outlet />
-      </main>
-    </div>
+    <SidebarProvider>
+      <AppSidebar />
+      <SidebarInset>
+        <Header />
+        <main className="mx-auto w-full max-w-[1500px] flex-1 p-4 md:p-8">
+          <Outlet />
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

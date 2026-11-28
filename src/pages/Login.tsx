@@ -1,14 +1,21 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { ApiError } from '../api/client';
-import { useAuth } from '../auth/AuthContext';
-import { Logo, ThemeToggle } from '../components/Layout';
-import { errorMessage } from '../components/Toasts';
+import { AlertCircle, Loader2 } from 'lucide-react';
+import { ApiError } from '@/api/client';
+import { useAuth } from '@/auth/AuthContext';
+import { AuthShell } from '@/components/AuthShell';
+import { errorMessage } from '@/components/Toasts';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
 
 const DEMO_ACCOUNTS = [
-  { email: 'admin@demo.momoshield', password: 'Admin123!', role: 'ADMIN' },
-  { email: 'reviewer@demo.momoshield', password: 'Review123!', role: 'REVIEWER' },
-  { email: 'mtn@demo.momoshield', password: 'Partner123!', role: 'PARTNER · MTN' },
+  { email: 'admin@demo.momoshield', password: 'Admin123!', role: 'Admin' },
+  { email: 'reviewer@demo.momoshield', password: 'Review123!', role: 'Reviewer' },
+  { email: 'mtn@demo.momoshield', password: 'Partner123!', role: 'Partner · MTN' },
 ];
 
 export default function Login() {
@@ -36,62 +43,79 @@ export default function Login() {
   }
 
   return (
-    <div className="auth-page">
-      <div className="auth-corner">
-        <ThemeToggle />
-      </div>
-      <div className="auth-card">
-        <Logo />
-        <h1>Sign in</h1>
-        <p className="muted">Oversight dashboard for trusted reviewers and partners.</p>
-        <form onSubmit={submit} className="form">
-          <label className="field">
-            <span>E-mail</span>
-            <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          </label>
-          <label className="field">
-            <span>Password</span>
-            <input
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
-          {error && (
-            <div className="inline-error" role="alert">
-              {error}
+    <AuthShell
+      footer={
+        <>
+          Think your number was listed by mistake?{' '}
+          <Link to="/appeal" className="font-medium text-foreground underline-offset-4 hover:underline">
+            Request a review
+          </Link>
+        </>
+      }
+    >
+      <Card className="shadow-sm">
+        <CardHeader className="text-center">
+          <CardTitle className="text-xl font-semibold tracking-tight">Sign in to Nomo</CardTitle>
+          <CardDescription>Oversight for reviewers and network partners</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-6">
+          <form onSubmit={submit} className="grid gap-4">
+            <div className="grid gap-2">
+              <Label htmlFor="email">E-mail</Label>
+              <Input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
-          )}
-          <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
-            {busy ? 'Signing in…' : 'Sign in'}
-          </button>
-        </form>
+            <div className="grid gap-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+            {error && (
+              <Alert variant="destructive">
+                <AlertCircle />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+            <Button type="submit" size="lg" className="w-full" disabled={busy}>
+              {busy && <Loader2 className="animate-spin" />}
+              Sign in
+            </Button>
+          </form>
 
-        <div className="demo-hint">
-          <div className="demo-hint-title">Demo accounts</div>
-          {DEMO_ACCOUNTS.map((a) => (
-            <button
-              key={a.email}
-              type="button"
-              className="demo-account"
-              onClick={() => {
-                setEmail(a.email);
-                setPassword(a.password);
-                setError(null);
-              }}
-            >
-              <span className="mono">{a.email}</span>
-              <span className="mono muted">{a.password}</span>
-              <span className="pill pill-role">{a.role}</span>
-            </button>
-          ))}
-        </div>
-        <p className="muted small">
-          Think your number was wrongly listed? <Link to="/appeal">Ask for a review</Link>
-        </p>
-      </div>
-    </div>
+          <div className="grid gap-3">
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <Separator className="flex-1" />
+              Demo accounts
+              <Separator className="flex-1" />
+            </div>
+            <div className="grid gap-1">
+              {DEMO_ACCOUNTS.map((a) => (
+                <button
+                  key={a.email}
+                  type="button"
+                  onClick={() => {
+                    setEmail(a.email);
+                    setPassword(a.password);
+                    setError(null);
+                  }}
+                  className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  <span className="grid">
+                    <span className="font-medium">{a.role}</span>
+                    <span className="text-xs text-muted-foreground">{a.email}</span>
+                  </span>
+                  <span className="font-mono text-xs text-muted-foreground">{a.password}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </AuthShell>
   );
 }

@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import clsx from 'clsx';
-import { Api } from '../api/endpoints';
-import type { Alert } from '../api/types';
-import { useAuth } from '../auth/AuthContext';
-import { ChainChips } from '../components/ChainChips';
-import { LevelBadge } from '../components/LevelBadge';
-import { MaskedNumber } from '../components/MaskedNumber';
-import { Empty, ErrorState, Loading } from '../components/States';
-import { TimeAgo } from '../components/TimeAgo';
+import { KeyRound, PhoneCall, Radio } from 'lucide-react';
+import { Api } from '@/api/endpoints';
+import type { Alert } from '@/api/types';
+import { useAuth } from '@/auth/AuthContext';
+import { LevelBadge } from '@/components/badges';
+import { ChainChips } from '@/components/ChainChips';
+import { MaskedNumber } from '@/components/MaskedNumber';
+import { PageHeader } from '@/components/PageHeader';
+import { Empty, ErrorState, Loading } from '@/components/States';
+import { TimeAgo } from '@/components/TimeAgo';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { LEVEL_COLORS } from '@/lib/labels';
+import { cn } from '@/lib/utils';
 
 const POLL_MS = 3000;
 const FLASH_MS = 5000;
@@ -89,55 +94,86 @@ export default function Alerts() {
   }, [load]);
 
   return (
-    <div className="page">
-      <div className="page-head">
-        <h1>
-          Live alerts <span className="live-dot" aria-hidden />
-        </h1>
-        <span className="muted small">
-          {user?.role === 'PARTNER' && user.provider ? `${user.provider} alerts only · ` : ''}
-          {total} total · checks every 3 s
-          {lastPoll && ` · last ${lastPoll.toLocaleTimeString()}`}
-        </span>
-      </div>
+    <div className="grid gap-8">
+      <PageHeader
+        title={
+          <span className="flex items-center gap-3">
+            Live alerts
+            <span className="relative flex size-2.5">
+              <span className="live-ping absolute inline-flex size-full rounded-full bg-danger opacity-60" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-danger" />
+            </span>
+          </span>
+        }
+        description={
+          <>
+            {user?.role === 'PARTNER' && user.provider ? `${user.provider} customers only · ` : ''}
+            <span className="tabular">{total}</span> total · checks every 3 seconds
+            {lastPoll && <span className="tabular"> · updated {lastPoll.toLocaleTimeString()}</span>}
+          </>
+        }
+      />
 
       {error != null && alerts !== null && <ErrorState error={error} />}
       {alerts === null ? (
-        error ? <ErrorState error={error} onRetry={load} /> : <Loading />
+        error ? <ErrorState error={error} onRetry={load} /> : <Loading rows={4} />
       ) : alerts.length === 0 ? (
-        <Empty>No alerts yet. New alerts from phones appear here within seconds.</Empty>
+        <Card className="shadow-xs">
+          <Empty title="No alerts yet" icon={<Radio />}>
+            High-risk events from phones appear here within seconds.
+          </Empty>
+        </Card>
       ) : (
-        <ul className="alert-list">
+        <ul className="grid gap-3 lg:grid-cols-2">
           {alerts.map((a) => (
-            <li key={a.alert_id} className={clsx('alert-card', `alert-${a.level.toLowerCase()}`, fresh.has(a.alert_id) && 'alert-new')}>
-              <div className="alert-top">
-                <LevelBadge level={a.level} />
-                <span className="alert-score" title="Score">
-                  {a.score}
-                </span>
-                <span className="pill">{a.provider}</span>
-                {a.involved_auth && <span className="flag flag-auth">Code involved</span>}
-                {a.call_in_progress && <span className="flag flag-call">Call in progress</span>}
-                <span className="spacer" />
-                <TimeAgo iso={a.occurred_at} />
-              </div>
-              <div className="alert-numbers">
-                <div>
-                  <span className="label">Scam number</span>
-                  {a.scam_number ? (
-                    <Link className="mono strong" to={`/numbers/${encodeURIComponent(a.scam_number)}`}>
-                      {a.scam_number}
-                    </Link>
-                  ) : (
-                    <span className="muted">Hidden</span>
+            <li key={a.alert_id}>
+              <Card
+                className={cn('relative gap-4 overflow-hidden px-5 py-4 shadow-xs', fresh.has(a.alert_id) && 'alert-new')}
+              >
+                <span className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: LEVEL_COLORS[a.level] }} aria-hidden />
+                <div className="flex flex-wrap items-center gap-2">
+                  <LevelBadge level={a.level} />
+                  <span className="text-sm text-muted-foreground">
+                    Score <span className="font-semibold text-foreground tabular">{a.score}</span>
+                  </span>
+                  <Badge variant="outline">{a.provider}</Badge>
+                  {a.involved_auth && (
+                    <Badge variant="destructive">
+                      <KeyRound /> Code involved
+                    </Badge>
                   )}
+                  {a.call_in_progress && (
+                    <Badge variant="secondary">
+                      <PhoneCall /> On a call
+                    </Badge>
+                  )}
+                  <TimeAgo iso={a.occurred_at} className="ml-auto text-sm" />
                 </div>
-                <div>
-                  <span className="label">User wallet</span>
-                  <MaskedNumber number={a.user_wallet_number} canReveal={canReveal} />
-                </div>
-              </div>
-              <ChainChips items={a.items} signature={a.signature} />
+                <dl className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-1">
+                    <dt className="text-xs text-muted-foreground">Scam number</dt>
+                    <dd>
+                      {a.scam_number ? (
+                        <Link
+                          className="font-mono text-lg font-medium underline-offset-4 hover:underline"
+                          to={`/numbers/${encodeURIComponent(a.scam_number)}`}
+                        >
+                          {a.scam_number}
+                        </Link>
+                      ) : (
+                        <span className="text-muted-foreground">Hidden</span>
+                      )}
+                    </dd>
+                  </div>
+                  <div className="grid gap-1">
+                    <dt className="text-xs text-muted-foreground">Customer wallet</dt>
+                    <dd className="text-lg text-muted-foreground">
+                      <MaskedNumber number={a.user_wallet_number} canReveal={canReveal} />
+                    </dd>
+                  </div>
+                </dl>
+                <ChainChips items={a.items} signature={a.signature} size="sm" />
+              </Card>
             </li>
           ))}
         </ul>
